@@ -247,7 +247,7 @@ lembrar.addEventListener('change', () => {
   if (!lembrar.checked) gravar({ inicio: { modo: '' } }).then(marcarLembrada);
 });
 window.addEventListener('keydown', (ev) => {
-  if (menu.hidden || dialogo.open || ev.target.tagName === 'INPUT') return;
+  if (menu.hidden || dialogo.open || leitor.open || ev.target.tagName === 'INPUT') return;
   const i = ['1', '2', '3'].indexOf(ev.key);
   if (i >= 0) escolher(MODOS[i]);
 });
@@ -312,6 +312,77 @@ $('ligar').addEventListener('submit', (ev) => {
   ev.preventDefault();
   if (!REMOTO.usar($('ligar-link').value.trim())) avisarLigacao('Esse não é um link de acesso da jiga.');
 });
+
+// Lê o QR do computador da jiga aqui mesmo: a imagem não sai do aparelho. jsQR, e não o
+// BarcodeDetector do navegador, que não existe no iPhone nem no Chrome do Windows.
+const leitor = $('leitor');
+let carregandoLeitor = null;
+function carregarJsQR() {
+  carregandoLeitor ??= new Promise((ok, falha) => {
+    const s = document.createElement('script');
+    s.src = 'vendor/jsQR.js';
+    s.onload = ok;
+    s.onerror = () => {
+      carregandoLeitor = null;
+      falha(new Error('o leitor não carregou'));
+    };
+    document.head.append(s);
+  });
+  return carregandoLeitor;
+}
+$('ler-qr').addEventListener('click', async () => {
+  const video = $('leitor-video');
+  const dizer = (t) => ($('leitor-texto').textContent = t);
+  let fluxo = null;
+  const parar = () => {
+    fluxo?.getTracks().forEach((t) => t.stop());
+    video.srcObject = null;
+  };
+  leitor.addEventListener('close', parar, { once: true });
+  leitor.showModal();
+  dizer('Abrindo a câmera…');
+  try {
+    [fluxo] = await Promise.all([
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }),
+      carregarJsQR(),
+    ]);
+    if (!leitor.open) return parar(); // cancelou enquanto a câmera abria
+    video.srcObject = fluxo;
+    await video.play();
+  } catch (e) {
+    parar();
+    const motivos = {
+      NotAllowedError: 'A câmera está bloqueada. Libere-a para este site nas permissões do navegador.',
+      NotFoundError: 'Este aparelho não tem câmera. Cole o link.',
+      NotReadableError: 'Outro programa está usando a câmera.',
+    };
+    if (leitor.open) dizer(motivos[e.name] ?? 'Não deu para abrir a câmera. Cole o link.');
+    return;
+  }
+  dizer('Aponte para o QR na tela do computador da jiga.');
+  const tela = document.createElement('canvas');
+  const ctx = tela.getContext('2d', { willReadFrequently: true });
+  while (leitor.open) {
+    if (video.videoWidth) {
+      const k = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
+      tela.width = Math.round(video.videoWidth * k);
+      tela.height = Math.round(video.videoHeight * k);
+      ctx.drawImage(video, 0, 0, tela.width, tela.height);
+      const { data } = ctx.getImageData(0, 0, tela.width, tela.height);
+      const lido = window.jsQR(data, tela.width, tela.height, { inversionAttempts: 'dontInvert' });
+      if (lido?.data) {
+        if (REMOTO.usar(lido.data)) {
+          parar();
+          dizer('Lido. Ligando…'); // a página recarrega com o link novo
+          return;
+        }
+        dizer('Esse QR não é o da jiga.');
+      }
+    }
+    await new Promise((r) => setTimeout(r, 120));
+  }
+});
+$('leitor-fechar').addEventListener('click', () => leitor.close());
 
 const dialogo = $('remoto');
 let timerRemoto;

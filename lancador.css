@@ -603,7 +603,8 @@ body.arrastando .alca {
   display: none;
 }
 
-#remoto {
+#remoto,
+#leitor {
   width: min(440px, calc(100% - 32px));
   padding: 20px;
   border: 1px solid var(--linha-forte);
@@ -612,19 +613,44 @@ body.arrastando .alca {
   color: var(--texto);
 }
 
-#remoto::backdrop {
+#remoto::backdrop,
+#leitor::backdrop {
   background: rgb(0 0 0 / 0.6);
 }
 
-#remoto h2 {
+#remoto h2,
+#leitor h2 {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
 }
 
-#remoto p {
+#remoto p,
+#leitor p {
   margin: 0 0 16px;
   color: var(--texto-2);
+}
+
+#leitor video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  background: var(--fundo);
+  object-fit: cover;
+}
+
+#ler-qr {
+  margin-bottom: 12px;
+}
+
+/* alvo confortável para o dedo */
+@media (pointer: coarse) {
+  .botao,
+  .linha input {
+    height: 44px;
+  }
 }
 
 #remoto-qr {
@@ -652,4 +678,14 @@ body.arrastando .alca {
   kbd {
     display: none;
   }
+}
+
+.botao.principal {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: #fff;
+}
+
+.botao.principal:hover {
+  background: #1d4ed8;
 }

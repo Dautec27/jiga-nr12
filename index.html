@@ -47,7 +47,8 @@
 
         <!-- só no site publicado, aberto sem link -->
         <form class="ligar" id="ligar" hidden>
-          <p>Sem ligação com o computador da jiga. Lá, use “Acessar de outro dispositivo” e leia o QR, ou cole o link aqui.</p>
+          <p>Sem ligação com o computador da jiga. Lá, use “Acessar de outro dispositivo” e leia o QR com esta câmera, ou cole o link aqui.</p>
+          <button type="button" class="botao principal" id="ler-qr">Ler QR com a câmera</button>
           <span class="linha">
             <input id="ligar-link" type="url" aria-label="Link de acesso" placeholder="Link de acesso" autocomplete="off" spellcheck="false" />
             <button class="botao">Ligar</button>
@@ -69,6 +70,15 @@
         </footer>
       </div>
     </main>
+
+    <dialog id="leitor" aria-labelledby="leitor-titulo">
+      <h2 id="leitor-titulo">Ler o QR</h2>
+      <video id="leitor-video" playsinline muted></video>
+      <p id="leitor-texto" role="status"></p>
+      <div class="linha fim">
+        <button class="botao" id="leitor-fechar">Cancelar</button>
+      </div>
+    </dialog>
 
     <dialog id="remoto" aria-labelledby="remoto-titulo">
       <h2 id="remoto-titulo">Acessar de outro dispositivo</h2>
