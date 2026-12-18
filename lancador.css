@@ -702,18 +702,134 @@ body.arrastando .alca {
   border-radius: 6px;
 }
 
-/* toque: faixa maior no alto para chamar a barra */
+/* --- toque (celular e tablet) ------------------------------------------------ */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+#menu {
+  overflow-y: auto;
+  place-items: safe center;
+}
+
+/* sem isto o navegador trata o arrasto como rolagem e o cancela */
+#divisor,
+.alca,
+.redim {
+  touch-action: none;
+}
+
 @media (pointer: coarse) {
+  body {
+    height: 100dvh;
+  }
+
+  /* alça pequena no meio, para não cobrir os botões das telas */
   #borda {
-    height: 24px;
+    left: 50%;
+    right: auto;
+    width: 88px;
+    height: 20px;
+    margin-left: -44px;
+  }
+
+  #borda::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 24px;
+    right: 24px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgb(237 237 237 / 0.4);
   }
 
   #barra {
+    width: max-content;
     max-width: calc(100% - 16px);
-    overflow-x: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #barra button {
+    height: 44px;
+  }
+
+  #barra button.icone {
+    width: 44px;
+  }
+
+  #divisor::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
   }
 
   kbd {
     display: none;
+  }
+
+  .linha input {
+    font-size: 16px; /* abaixo disso o iPhone dá zoom ao focar */
+  }
+}
+
+@media (max-width: 480px) {
+  #menu {
+    padding: 24px 16px;
+  }
+
+  #barra > .sep {
+    display: none;
+  }
+}
+
+/* celular deitado: os três modos lado a lado cabem sem rolar */
+@media (orientation: landscape) and (max-height: 500px) {
+  #menu {
+    padding: 12px 24px;
+  }
+
+  .menu-caixa {
+    width: min(880px, 100%);
+  }
+
+  .menu-topo p {
+    margin-bottom: 12px;
+  }
+
+  .opcoes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .opcoes .opcao {
+    margin: 0;
+  }
+
+  .estado {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  #leitor[open] {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 16px;
+    align-content: start;
+  }
+
+  #leitor h2,
+  #leitor p,
+  #leitor .linha {
+    grid-column: 2;
+  }
+
+  #leitor video {
+    grid-row: 1 / 4;
+    width: min(60vh, 240px);
+    margin: 0;
   }
 }

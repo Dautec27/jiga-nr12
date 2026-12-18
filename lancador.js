@@ -32,8 +32,23 @@ async function lerAjustes() {
     /* backend ainda subindo */
   }
   janelas = { ...JANELAS_PADRAO, ...(ajustes?.janelas ?? {}) };
-  // num celular em pé, lado a lado deixa as duas telas finas demais
-  if (REMOTO && innerHeight > innerWidth) janelas.disposicao = 'empilhado';
+  seguirOrientacao();
+}
+
+/** De fora, quem manda na disposição é o formato do aparelho, até a pessoa escolher outra na barra. */
+let escolheuDisposicao = false;
+function seguirOrientacao() {
+  if (!REMOTO || escolheuDisposicao) return;
+  // não pelo tamanho da janela: o teclado aberto deixaria um celular em pé "deitado"
+  const emPe = screen.orientation ? screen.orientation.type.startsWith('portrait') : innerHeight > innerWidth;
+  const largo = innerWidth >= 900;
+  janelas.disposicao = emPe && !largo ? 'empilhado' : 'lado';
+}
+for (const [alvo, ev] of [[screen.orientation, 'change'], [window, 'resize']]) {
+  alvo?.addEventListener(ev, () => {
+    seguirOrientacao();
+    if (!telas.hidden) aplicarJanelas();
+  });
 }
 
 async function gravar(parcial) {
@@ -92,7 +107,10 @@ function mudarJanelas(parcial) {
 }
 
 for (const b of barra.querySelectorAll('[data-disp]')) {
-  b.addEventListener('click', () => mudarJanelas({ disposicao: b.dataset.disp }));
+  b.addEventListener('click', () => {
+    escolheuDisposicao = true;
+    mudarJanelas({ disposicao: b.dataset.disp });
+  });
 }
 $('trocar').addEventListener('click', () => {
   if (janelas.disposicao === 'flutuante') {
@@ -212,13 +230,14 @@ function mostrar() {
   const valido = MODOS.includes(modo);
   menu.hidden = valido;
   telas.hidden = !valido;
+  $('borda').hidden = !valido;
   barra.hidden = true;
   barra.dataset.modo = modo;
   for (const b of barra.querySelectorAll('[data-ir]')) b.setAttribute('aria-current', String(b.dataset.ir === modo));
   if (!valido) {
     telas.dataset.modo = '';
     marcarLembrada();
-    menu.querySelector('.opcao')?.focus();
+    if (!toque) menu.querySelector('.opcao')?.focus();
     document.title = 'Jiga NR-12';
     return;
   }
@@ -274,7 +293,26 @@ $('tela-cheia').addEventListener('click', () => {
   else document.documentElement.requestFullscreen().catch(() => {});
 });
 
-window.addEventListener('hashchange', mostrar);
+if (!document.fullscreenEnabled) $('tela-cheia').hidden = true; // iPhone
+
+// no celular a tela apagaria no meio da conversa
+const toque = matchMedia('(pointer: coarse)').matches;
+let vigilia = null;
+async function manterAcesa() {
+  if (!toque || !navigator.wakeLock) return;
+  const querer = !telas.hidden && document.visibilityState === 'visible';
+  try {
+    if (querer && (!vigilia || vigilia.released)) vigilia = await navigator.wakeLock.request('screen');
+    else if (!querer) await vigilia?.release();
+  } catch {
+    /* bateria fraca ou sem permissão: segue sem */
+  }
+}
+document.addEventListener('visibilitychange', manterAcesa);
+window.addEventListener('hashchange', () => {
+  mostrar();
+  manterAcesa();
+});
 
 // estado no rodapé do menu
 async function atualizarEstado() {
@@ -469,6 +507,7 @@ else {
   const salvo = ajustes?.inicio?.modo;
   if (!REMOTO && !location.hash && MODOS.includes(salvo)) location.replace(`#${salvo}`);
   mostrar();
+  manterAcesa();
   atualizarEstado();
   setInterval(() => !menu.hidden && atualizarEstado(), 2000);
 })();
