@@ -1,0 +1,1 @@
+function e(e,t,n,r){return r<=0?t:t+(e-t)*Math.exp(-n/r)}var t=(e,t=0,n=1)=>Math.min(n,Math.max(t,e));function n(e){if(e.length===0)return 0;let t=0;for(let n of e)t+=n*n;return Math.sqrt(t/e.length)}function r(e){let n=.015;return e>n?t(((e-n)/.25)**.6):0}export{e as i,t as n,n as r,r as t};

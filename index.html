@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <script src="remoto.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Jiga NR-12</title>
+    <link rel="stylesheet" href="lancador.css" />
+  </head>
+  <body>
+    <main id="menu" aria-labelledby="titulo" hidden>
+      <div class="menu-caixa">
+        <header class="menu-topo">
+          <h1 id="titulo">Jiga NR-12</h1>
+          <p>Íris, assistente de segurança em máquinas</p>
+        </header>
+
+        <div class="opcoes" role="list">
+          <button class="opcao" data-modo="assistente" role="listitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            <span class="opcao-texto">
+              <strong>Só a assistente</strong>
+              <span>Tela da Íris para o monitor da jiga</span>
+            </span>
+            <kbd>1</kbd>
+          </button>
+          <button class="opcao" data-modo="jiga" role="listitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2" /><circle cx="8" cy="11" r="2" /><path d="M13 9h5M13 13h5M8 21h8" /></svg>
+            <span class="opcao-texto">
+              <strong>Só a jiga</strong>
+              <span>Simulador 3D da jiga e do ESP32</span>
+            </span>
+            <kbd>2</kbd>
+          </button>
+          <button class="opcao" data-modo="ambos" role="listitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M10 4v16" /></svg>
+            <span class="opcao-texto">
+              <strong>Assistente e jiga</strong>
+              <span>As duas telas lado a lado, para testar sem o hardware</span>
+            </span>
+            <kbd>3</kbd>
+          </button>
+        </div>
+
+        <!-- só no site publicado, aberto sem link -->
+        <form class="ligar" id="ligar" hidden>
+          <p>Sem ligação com o computador da jiga. Lá, use “Acessar de outro dispositivo” e leia o QR, ou cole o link aqui.</p>
+          <span class="linha">
+            <input id="ligar-link" type="url" aria-label="Link de acesso" placeholder="Link de acesso" autocomplete="off" spellcheck="false" />
+            <button class="botao">Ligar</button>
+          </span>
+          <p class="aviso" id="ligar-aviso" role="alert"></p>
+        </form>
+
+        <label class="lembrar">
+          <input type="checkbox" id="lembrar" />
+          Abrir sempre no modo escolhido
+          <small>Para voltar a este menu: painel da assistente (F2) ou a barra no alto da tela</small>
+        </label>
+
+        <footer class="estado" aria-live="polite">
+          <span class="item" id="est-backend" data-estado="off"><span class="ponto"></span>Backend</span>
+          <span class="item" id="est-sessao" data-estado="off"><span class="ponto"></span><span class="rotulo">Gemini</span></span>
+          <span class="item" id="est-jiga" data-estado="off"><span class="ponto"></span>Jiga</span>
+          <button class="botao" id="abrir-remoto" hidden>Acessar de outro dispositivo</button>
+        </footer>
+      </div>
+    </main>
+
+    <dialog id="remoto" aria-labelledby="remoto-titulo">
+      <h2 id="remoto-titulo">Acessar de outro dispositivo</h2>
+      <p id="remoto-texto"></p>
+      <div id="remoto-qr" role="img" aria-label="QR code do link de acesso"></div>
+      <div class="linha" id="remoto-linha">
+        <input id="remoto-link" readonly aria-label="Link de acesso" />
+        <button class="botao" id="remoto-copiar">Copiar</button>
+      </div>
+      <div class="linha fim">
+        <button class="botao" id="remoto-alternar"></button>
+        <button class="botao" id="remoto-fechar">Fechar</button>
+      </div>
+    </dialog>
+
+    <div id="telas" hidden>
+      <section id="caixa-assistente" aria-label="Íris">
+        <!-- alça e canto de tamanho: só na janela flutuante -->
+        <div class="alca" title="Arraste para mover">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" /></svg>
+          Íris
+        </div>
+        <iframe id="fr-assistente" title="Íris, assistente da jiga" allow="microphone; camera; autoplay; fullscreen"></iframe>
+        <div class="redim" title="Arraste para mudar o tamanho"></div>
+      </section>
+      <iframe id="fr-jiga" title="Simulador da jiga" allow="camera; autoplay; fullscreen"></iframe>
+      <div id="divisor" role="separator" tabindex="0" aria-label="Divisória entre a assistente e a jiga"
+        title="Arraste para mudar o tamanho; duplo clique volta ao padrão"></div>
+    </div>
+
+    <!-- barra que aparece ao levar o mouse ao alto da tela -->
+    <div id="borda" aria-hidden="true"></div>
+    <nav id="barra" aria-label="Lançador" hidden>
+      <button data-ir="">Menu</button>
+      <span class="sep"></span>
+      <button data-ir="assistente">Assistente</button>
+      <button data-ir="jiga">Jiga</button>
+      <button data-ir="ambos">Ambos</button>
+      <span class="sep so-ambos"></span>
+      <span class="so-ambos grupo" role="group" aria-label="Disposição das janelas">
+        <button class="icone" data-disp="lado" title="Lado a lado" aria-label="Lado a lado">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M10 4v16" /></svg>
+        </button>
+        <button class="icone" data-disp="empilhado" title="Empilhadas" aria-label="Empilhadas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 12h18" /></svg>
+        </button>
+        <button class="icone" data-disp="flutuante" title="Assistente flutuando sobre a jiga" aria-label="Flutuante">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><rect x="5.5" y="11.5" width="7" height="6" rx="1" /></svg>
+        </button>
+        <button class="icone" id="trocar" title="Trocar a ordem (ou o canto da janela flutuante)" aria-label="Trocar a ordem">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" /></svg>
+        </button>
+      </span>
+      <span class="sep"></span>
+      <button id="tela-cheia">Tela cheia</button>
+    </nav>
+
+    <script src="lancador.js"></script>
+  </body>
+</html>

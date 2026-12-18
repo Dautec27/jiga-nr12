@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <script src="../remoto.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Jiga NR-12 · Simulador</title>
+    <script type="module" crossorigin src="./assets/index-CZBB__uM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B2WtTn9T.css">
+  </head>
+  <body>
+    <div id="app">
+      <header class="barra">
+        <div class="marca">
+          <span class="marca-nome">Jiga NR-12</span>
+          <span class="marca-sub">Simulador</span>
+        </div>
+        <div class="conexoes">
+          <span class="conexao" id="con-pc" data-estado="ok">
+            <span class="ponto" aria-hidden="true"></span>PC
+            <span class="conexao-detalhe" id="con-pc-detalhe">heartbeat 1 s</span>
+          </span>
+          <span class="conexao" id="con-ws" data-estado="off">
+            <span class="ponto" aria-hidden="true"></span>Backend
+            <span class="conexao-detalhe" id="con-ws-detalhe">desligado</span>
+          </span>
+        </div>
+        <div class="barra-acoes">
+          <button class="botao-icone" id="btn-frontal" data-icone="Crosshair" title="Vista frontal (F)" aria-label="Vista frontal"></button>
+          <button class="botao-icone" id="btn-inspetor" data-icone="PanelRight" title="Mostrar ou ocultar o inspetor" aria-label="Mostrar ou ocultar o inspetor" aria-pressed="true"></button>
+          <button class="botao-icone" id="btn-hud" data-icone="EyeOff" title="Ocultar o HUD (H)" aria-label="Ocultar o HUD"></button>
+        </div>
+      </header>
+      <button class="mostrar-hud" id="btn-mostrar-hud" data-icone="Eye" title="Mostrar o HUD (H)">HUD</button>
+
+      <main class="corpo">
+        <section id="palco" aria-label="Painel 3D da jiga">
+          <div id="dica" role="tooltip" hidden></div>
+          <div id="aviso-watchdog" class="aviso" role="status" hidden>
+            <span data-icone="Unplug" aria-hidden="true"></span>
+            Sem heartbeat do PC. LEDs em modo automático
+          </div>
+          <ul class="atalhos" aria-label="Atalhos de teclado">
+            <li><kbd>E</kbd>Emergência</li>
+            <li><kbd>R</kbd>Rearme</li>
+            <li><kbd>L</kbd>Liga</li>
+            <li><kbd>D</kbd>Desliga</li>
+            <li><kbd>C</kbd>Cortina</li>
+            <li><kbd>P</kbd>Proteção</li>
+            <li><kbd>F</kbd>Vista frontal</li>
+            <li><kbd>H</kbd>Ocultar HUD</li>
+          </ul>
+        </section>
+
+        <aside id="inspetor" aria-label="Inspetor">
+          <div class="abas" role="tablist" aria-label="Seções do inspetor">
+            <button role="tab" id="tab-estado" aria-controls="aba-estado" aria-selected="true">Estado</button>
+            <button role="tab" id="tab-clp" aria-controls="aba-clp" aria-selected="false" tabindex="-1">CLP e IHM</button>
+            <button role="tab" id="tab-comandos" aria-controls="aba-comandos" aria-selected="false" tabindex="-1">Comandos</button>
+            <button role="tab" id="tab-protocolo" aria-controls="aba-protocolo" aria-selected="false" tabindex="-1">
+              Protocolo <span class="contagem" id="contagem-log">0</span>
+            </button>
+          </div>
+
+          <div class="painel" id="aba-estado" role="tabpanel" aria-labelledby="tab-estado">
+            <section class="grupo">
+              <h2>Segurança</h2>
+              <div class="tabela-estado" id="estado-seguranca"></div>
+            </section>
+            <section class="grupo">
+              <h2>Dispositivos</h2>
+              <div class="tabela-estado" id="estado-dispositivos"></div>
+            </section>
+            <p class="nota">Tempo desde a última mudança de cada estado.</p>
+          </div>
+
+          <div class="painel" id="aba-clp" role="tabpanel" aria-labelledby="tab-clp" hidden>
+            <section class="grupo">
+              <h2>IHM</h2>
+              <div class="tela-ihm" id="tela-ihm"></div>
+              <p class="nota">A mesma tela do painel 3D. Toque nos botões aqui ou nela.</p>
+            </section>
+            <section class="grupo">
+              <h2>CLP</h2>
+              <div class="tabela-estado" id="estado-clp"></div>
+              <div class="linha-botoes">
+                <button class="botao" id="btn-clp-run"><span data-icone="Play"></span>RUN</button>
+                <button class="botao" id="btn-clp-stop"><span data-icone="Square"></span>STOP</button>
+              </div>
+              <p class="nota">O CLP comanda o contator do motor; quem corta numa parada de segurança é o relé. Mapa de E/S provisório, só do simulador.</p>
+            </section>
+            <section class="grupo">
+              <h2>Programa</h2>
+              <ol class="redes" id="redes" aria-label="Redes do programa"></ol>
+            </section>
+          </div>
+
+          <div class="painel" id="aba-comandos" role="tabpanel" aria-labelledby="tab-comandos" hidden>
+            <section class="grupo">
+              <h2>Destacar componente</h2>
+              <label class="campo">
+                <span>Componente</span>
+                <select id="led-id"></select>
+              </label>
+              <div class="campos-lado">
+                <label class="campo">
+                  <span>Modo</span>
+                  <select id="led-modo"></select>
+                </label>
+                <label class="campo campo-cor">
+                  <span>Cor</span>
+                  <span class="cor">
+                    <input id="led-cor" type="color" value="#ffc800" />
+                    <span class="cor-hex" id="led-cor-hex">#ffc800</span>
+                  </span>
+                </label>
+              </div>
+              <div class="linha-botoes">
+                <button class="botao primario" id="btn-destacar"><span data-icone="Highlighter"></span>Destacar</button>
+                <button class="botao" id="btn-limpar"><span data-icone="Eraser"></span>Limpar</button>
+                <button class="botao" id="btn-tour" aria-pressed="false"><span data-icone="Route"></span>Tour</button>
+              </div>
+            </section>
+
+            <section class="grupo">
+              <h2>Carga de demonstração</h2>
+              <div class="linha-botoes">
+                <button class="botao" id="btn-carga-on"><span data-icone="Play"></span>Ligar</button>
+                <button class="botao" id="btn-carga-off"><span data-icone="Square"></span>Desligar</button>
+              </div>
+              <p class="nota">Pedido ao programa do CLP, como o botão da IHM. Só liga com o relé de segurança ativo.</p>
+            </section>
+
+            <section class="grupo">
+              <h2>Falhas</h2>
+              <label class="campo">
+                <span>Falha simulada</span>
+                <select id="falha"></select>
+              </label>
+              <div class="linha-botoes">
+                <button class="botao" id="btn-falha"><span data-icone="Bug"></span>Aplicar</button>
+                <button class="botao" id="btn-reiniciar"><span data-icone="Power"></span>Reiniciar alimentação</button>
+              </div>
+            </section>
+
+            <section class="grupo" id="grupo-maos">
+              <h2>Controle por mãos</h2>
+              <label class="alternador">
+                <input id="chk-maos" type="checkbox" role="switch" />
+                <span class="alternador-trilho" aria-hidden="true"></span>
+                <span>Usar as mãos no lugar do mouse</span>
+              </label>
+              <label class="campo">
+                <span>De onde vem a imagem</span>
+                <select id="maos-fonte">
+                  <option value="celular">Celular com o app Jiga Visão (USB)</option>
+                  <option value="camera">Câmera deste computador</option>
+                </select>
+              </label>
+              <label class="campo" id="campo-maos-camera">
+                <span>Câmera</span>
+                <span class="campo-com-botao">
+                  <select id="maos-camera"><option value="">A primeira que achar</option></select>
+                  <button class="botao" id="btn-maos-procurar"><span data-icone="RefreshCw"></span>Procurar</button>
+                </span>
+              </label>
+              <label class="campo">
+                <span>Tempo parado para clicar <output id="maos-tempo-valor" class="campo-valor">0,5 s</output></span>
+                <input id="maos-tempo" type="range" min="200" max="1500" step="50" value="500" />
+              </label>
+              <div class="linha-botoes" id="linha-maos-calibrar">
+                <button class="botao" id="btn-maos-calibrar"><span data-icone="Crosshair"></span>Calibrar</button>
+              </div>
+              <div class="maos-estado" id="maos-estado" data-estado="off">
+                <span class="ponto" aria-hidden="true"></span>
+                <span id="maos-estado-texto">Desligado</span>
+              </div>
+              <div id="maos-previa"></div>
+              <p class="nota" id="nota-maos-celular">
+                Abra o app Jiga Visão no celular ligado pelo USB e aponte para o monitor, com os quatro marcadores dos cantos à
+                vista. Encoste o indicador num botão e segure parado até o anel fechar.
+              </p>
+              <p class="nota" id="nota-maos-camera" hidden>
+                Aponte a câmera para o monitor com o simulador em tela cheia (F11) e calibre. Encoste o indicador num botão e
+                segure parado até o anel fechar.
+              </p>
+            </section>
+
+            <section class="grupo">
+              <h2>Conexão</h2>
+              <label class="alternador">
+                <input id="chk-hb" type="checkbox" role="switch" checked />
+                <span class="alternador-trilho" aria-hidden="true"></span>
+                <span>Heartbeat do PC</span>
+              </label>
+              <p class="nota">Desligue para ver o watchdog da jiga assumir os LEDs após 3 s.</p>
+              <label class="campo">
+                <span>Backend (WebSocket)</span>
+                <span class="campo-com-botao">
+                  <input id="ws-url" value="ws://localhost:8765/jiga" spellcheck="false" autocomplete="off" />
+                  <button class="botao" id="btn-ws"><span data-icone="Plug"></span><span id="btn-ws-texto">Conectar</span></button>
+                </span>
+              </label>
+            </section>
+
+            <p class="retorno" id="retorno" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="painel painel-log" id="aba-protocolo" role="tabpanel" aria-labelledby="tab-protocolo" hidden>
+            <div class="log-barra">
+              <label class="alternador pequeno">
+                <input id="chk-ocultar-hb" type="checkbox" role="switch" checked />
+                <span class="alternador-trilho" aria-hidden="true"></span>
+                <span>Ocultar heartbeat</span>
+              </label>
+              <button class="botao-icone" id="btn-limpar-log" data-icone="Trash" title="Limpar log" aria-label="Limpar log"></button>
+            </div>
+            <div class="log-cabecalho" aria-hidden="true">
+              <span>#</span><span>Tempo</span><span>Origem</span><span>Mensagem</span>
+            </div>
+            <ol id="log" class="log" aria-label="Mensagens do protocolo"></ol>
+            <p class="log-vazio" id="log-vazio" hidden>Nenhuma mensagem. Interaja com o painel ou envie um comando</p>
+            <form id="form-bruto" class="envio">
+              <input id="bruto" placeholder='{"t":"estado?"}' spellcheck="false" autocomplete="off" aria-label="Mensagem JSON para a jiga" />
+              <button class="botao-icone" data-icone="Send" aria-label="Enviar mensagem"></button>
+            </form>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+  </body>
+</html>
