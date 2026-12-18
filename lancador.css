@@ -641,8 +641,42 @@ body.arrastando .alca {
   object-fit: cover;
 }
 
+#leitor video[hidden],
+#leitor-foto[hidden] {
+  display: none;
+}
+
+#leitor-foto {
+  display: inline-flex;
+  align-items: center;
+}
+
+#leitor-foto input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+#leitor-foto:focus-within {
+  outline: 2px solid var(--acento);
+}
+
 #ler-qr {
-  margin-bottom: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  padding: 0;
+}
+
+#ler-qr svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
 }
 
 /* alvo confortável para o dedo */
@@ -650,6 +684,10 @@ body.arrastando .alca {
   .botao,
   .linha input {
     height: 44px;
+  }
+
+  #ler-qr {
+    width: 44px;
   }
 }
 
@@ -678,14 +716,4 @@ body.arrastando .alca {
   kbd {
     display: none;
   }
-}
-
-.botao.principal {
-  border-color: var(--acento);
-  background: var(--acento);
-  color: #fff;
-}
-
-.botao.principal:hover {
-  background: #1d4ed8;
 }

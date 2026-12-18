@@ -4,11 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex" />
     <meta name="referrer" content="no-referrer" />
-    <script src="remoto.js"></script>
+    <script src="remoto.js?v=b24af34c65"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <title>Jiga NR-12</title>
-    <link rel="stylesheet" href="lancador.css" />
+    <link rel="stylesheet" href="lancador.css?v=6092080b47" />
+    <link data-jsqr href="vendor/jsQR.js?v=bc40c8a151" />
   </head>
   <body>
     <main id="menu" aria-labelledby="titulo" hidden>
@@ -48,9 +49,11 @@
         <!-- só no site publicado, aberto sem link -->
         <form class="ligar" id="ligar" hidden>
           <p>Sem ligação com o computador da jiga. Lá, use “Acessar de outro dispositivo” e leia o QR com esta câmera, ou cole o link aqui.</p>
-          <button type="button" class="botao principal" id="ler-qr">Ler QR com a câmera</button>
           <span class="linha">
             <input id="ligar-link" type="url" aria-label="Link de acesso" placeholder="Link de acesso" autocomplete="off" spellcheck="false" />
+            <button type="button" class="botao icone" id="ler-qr" title="Ler o QR com a câmera" aria-label="Ler o QR com a câmera">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="4" /></svg>
+            </button>
             <button class="botao">Ligar</button>
           </span>
           <p class="aviso" id="ligar-aviso" role="alert"></p>
@@ -76,6 +79,8 @@
       <video id="leitor-video" playsinline muted></video>
       <p id="leitor-texto" role="status"></p>
       <div class="linha fim">
+        <!-- abre o app de câmera do aparelho: serve quando o navegador nega a câmera à página -->
+        <label class="botao" id="leitor-foto" hidden>Tirar foto do QR<input type="file" accept="image/*" capture="environment" /></label>
         <button class="botao" id="leitor-fechar">Cancelar</button>
       </div>
     </dialog>
@@ -136,6 +141,6 @@
       <button id="tela-cheia">Tela cheia</button>
     </nav>
 
-    <script src="lancador.js"></script>
+    <script src="lancador.js?v=ebec669c33"></script>
   </body>
 </html>

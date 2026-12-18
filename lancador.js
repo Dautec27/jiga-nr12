@@ -320,7 +320,7 @@ let carregandoLeitor = null;
 function carregarJsQR() {
   carregandoLeitor ??= new Promise((ok, falha) => {
     const s = document.createElement('script');
-    s.src = 'vendor/jsQR.js';
+    s.src = document.querySelector('link[data-jsqr]')?.href ?? 'vendor/jsQR.js';
     s.onload = ok;
     s.onerror = () => {
       carregandoLeitor = null;
@@ -330,9 +330,39 @@ function carregarJsQR() {
   });
   return carregandoLeitor;
 }
+const dizerLeitor = (t) => ($('leitor-texto').textContent = t);
+const telaQR = document.createElement('canvas');
+const ctxQR = telaQR.getContext('2d', { willReadFrequently: true });
+/** procura o QR num quadro ou foto; devolve o texto ou null */
+function lerQR(fonte, largura, altura, maximo) {
+  const k = Math.min(1, maximo / Math.max(largura, altura));
+  telaQR.width = Math.round(largura * k);
+  telaQR.height = Math.round(altura * k);
+  ctxQR.drawImage(fonte, 0, 0, telaQR.width, telaQR.height);
+  const { data } = ctxQR.getImageData(0, 0, telaQR.width, telaQR.height);
+  return window.jsQR(data, telaQR.width, telaQR.height, { inversionAttempts: 'dontInvert' })?.data || null;
+}
+$('leitor-foto').querySelector('input').addEventListener('change', async (ev) => {
+  const foto = ev.target.files[0];
+  ev.target.value = '';
+  if (!foto) return;
+  dizerLeitor('Lendo a foto…');
+  try {
+    const [img] = await Promise.all([createImageBitmap(foto), carregarJsQR()]);
+    const texto = [1200, 700, 2000].reduce((t, max) => t ?? lerQR(img, img.width, img.height, max), null);
+    img.close();
+    if (!texto) dizerLeitor('Não achei o QR na foto. Chegue mais perto e tente de novo.');
+    else if (REMOTO.usar(texto)) dizerLeitor('Lido. Ligando…');
+    else dizerLeitor('Esse QR não é o da jiga.');
+  } catch {
+    dizerLeitor('Não deu para ler a foto. Cole o link.');
+  }
+});
 $('ler-qr').addEventListener('click', async () => {
   const video = $('leitor-video');
-  const dizer = (t) => ($('leitor-texto').textContent = t);
+  const dizer = dizerLeitor;
+  video.hidden = false;
+  $('leitor-foto').hidden = true;
   let fluxo = null;
   const parar = () => {
     fluxo?.getTracks().forEach((t) => t.stop());
@@ -342,36 +372,29 @@ $('ler-qr').addEventListener('click', async () => {
   leitor.showModal();
   dizer('Abrindo a câmera…');
   try {
-    [fluxo] = await Promise.all([
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }),
-      carregarJsQR(),
-    ]);
+    fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+    await carregarJsQR();
     if (!leitor.open) return parar(); // cancelou enquanto a câmera abria
     video.srcObject = fluxo;
     await video.play();
   } catch (e) {
     parar();
     const motivos = {
-      NotAllowedError: 'A câmera está bloqueada. Libere-a para este site nas permissões do navegador.',
+      NotAllowedError: 'O navegador negou a câmera. Libere-a nas permissões deste site ou tire uma foto do QR.',
       NotFoundError: 'Este aparelho não tem câmera. Cole o link.',
       NotReadableError: 'Outro programa está usando a câmera.',
     };
-    if (leitor.open) dizer(motivos[e.name] ?? 'Não deu para abrir a câmera. Cole o link.');
+    dizer(motivos[e.name] ?? 'Este navegador não abre a câmera aqui. Tire uma foto do QR ou cole o link.');
+    video.hidden = true;
+    $('leitor-foto').hidden = e.name === 'NotFoundError';
     return;
   }
   dizer('Aponte para o QR na tela do computador da jiga.');
-  const tela = document.createElement('canvas');
-  const ctx = tela.getContext('2d', { willReadFrequently: true });
   while (leitor.open) {
     if (video.videoWidth) {
-      const k = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
-      tela.width = Math.round(video.videoWidth * k);
-      tela.height = Math.round(video.videoHeight * k);
-      ctx.drawImage(video, 0, 0, tela.width, tela.height);
-      const { data } = ctx.getImageData(0, 0, tela.width, tela.height);
-      const lido = window.jsQR(data, tela.width, tela.height, { inversionAttempts: 'dontInvert' });
-      if (lido?.data) {
-        if (REMOTO.usar(lido.data)) {
+      const lido = lerQR(video, video.videoWidth, video.videoHeight, 800);
+      if (lido) {
+        if (REMOTO.usar(lido)) {
           parar();
           dizer('Lido. Ligando…'); // a página recarrega com o link novo
           return;
